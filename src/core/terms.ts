@@ -49,8 +49,8 @@ export const CARD_EFFECT: Record<CardType, string> = {
   orth: 'Block one card used against your team. One use.',
 };
 export const SPECIAL_EFFECT = {
-  chance: 'answer a quick question; if right, win a secret card.',
-  noise: 'answer a quick question; if wrong, slip backward.',
+  chance: 'answer a quick question on your phone; if right, win a secret card.',
+  noise: 'answer a quick question on your phone; if wrong, slip backward.',
   booster: 'jump forward automatically.',
 } as const;
 

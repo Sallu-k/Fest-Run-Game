@@ -51,21 +51,6 @@ export function TimerHUD({ timer, big = false }: { timer: TimerState; big?: bool
   );
 }
 
-/** Compact seconds pill for the top bar. */
-export function TimerMini({ timer }: { timer: TimerState }) {
-  const v = useTimerView(timer);
-  const stage = timer.stage;
-  const cls = ['timer', v.danger ? 'danger' : '', stage ?? 'idle'].join(' ');
-  return (
-    <span className={cls}>
-      <span className="timer-mini">
-        <small>{stage ? STAGES.find((s) => s.id === stage)!.short : 'TIMER'}</small>
-        {stage ? (v.done ? '0' : v.secs) : '--'}
-      </span>
-    </span>
-  );
-}
-
 /** Host-only: fires the timer-elapsed transition and plays the alert beeps. Renders nothing, re-renders 10×/s. */
 export function TimerDriver({ store }: { store: GameStore }) {
   const s = useGame(store);

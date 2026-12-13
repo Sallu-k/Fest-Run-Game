@@ -1,109 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { maxSlots, remainingOf } from '../core/engine';
 import { CARD_INFO, CARD_TYPES, CardType } from '../core/types';
 import { GameState, GameStore, coreOf, currentTeam, getBoard, renderWorld, targetInfo, tLabel } from '../state/game';
-import { MAP_STYLES, setViewPrefs } from '../state/mapStore';
+import { setViewPrefs } from '../state/mapStore';
+import { clearLinkError, startLink, useLink } from '../net/link';
 import { BoardCanvas, CanvasHandle } from './board/BoardCanvas';
 import { themeOf } from './board/theme';
-import { HostDock } from './HostDock';
+import { ControlBody } from './HostDock';
 import { download, logToCsv, logToText } from './Log';
-import { RulesList, Setup } from './Setup';
-import { TeamStrip } from './TeamStrip';
-import { TimerDriver, TimerHUD, TimerMini } from './Timer';
+import { Lobby, QuestionsPage, ResultsPage, TeamsPage } from './pages';
+import { CurrentTurnCard, HowItWorks, Leaderboard, PhoneCard, RoundCard, TopNav, TurnBanner, type Tab } from './shell';
+import { TimerDriver, TimerHUD } from './Timer';
 import { TeamIcon } from './symbols';
-import { beep, getHostStore, useGame, useTitle, useViewPrefs } from './hooks';
-import { useRef } from 'react';
-
-// ------------------------------------------------------------------ top bar
-
-function TopBar({ s, store, onOverrides }: { s: GameState; store: GameStore; onOverrides: (tab: 'card' | 'pos' | 'teams' | 'opts') => void }) {
-  const [clicks, setClicks] = useState(0);
-  const [showRules, setShowRules] = useState(false);
-  const [more, setMore] = useState(false);
-  const prefs = useViewPrefs();
-  const title = useTitle();
-  const team = currentTeam(s);
-  const playing = s.phase !== 'setup';
-  const editMap = () => {
-    if (s.phase !== 'setup' && !window.confirm('The map is locked while a game is running. Reset the current game to edit the map?')) return;
-    if (s.phase !== 'setup') store.reset();
-    window.location.hash = '#/map';
-  };
-  return (
-    <div className="topbar">
-      <div
-        className="brand"
-        onClick={() => {
-          if (clicks + 1 >= 5) {
-            window.location.hash = '#/balancer';
-            setClicks(0);
-          } else setClicks(clicks + 1);
-        }}
-      >
-        {title.event || title.game}<small>{title.event ? title.game : 'FestRun'}</small>
-      </div>
-      {playing && (
-        <>
-          <div className="round-badge">ROUND {Math.min(s.round, s.rounds)} / {s.rounds}</div>
-          <div className="turn-badge">
-            <small>TURN</small>
-            {team && s.phase === 'playing' ? (
-              <>
-                <TeamIcon index={team.id - 1} size={22} /> T{team.id}
-              </>
-            ) : (
-              '—'
-            )}
-          </div>
-          <TimerMini timer={s.timer} />
-          <TeamStrip s={s} />
-        </>
-      )}
-      <div className="top-actions">
-        {playing && (
-          <>
-            <button className="btn small" onClick={() => store.undo()} disabled={!store.canUndo()} title="Undo the last game action">↩ Undo</button>
-            <button className="btn small" onClick={() => onOverrides('card')}>Overrides</button>
-            <button className="btn small" onClick={() => window.open('#/projector', 'festrun-projector', 'popup,width=1280,height=720')}>Projector ↗</button>
-            <button className="btn small danger" onClick={() => window.confirm('Reset the entire game? All positions, cards and the log will be lost.') && store.reset()}>Reset</button>
-          </>
-        )}
-        <div style={{ position: 'relative' }}>
-          <button className="btn small" onClick={() => setMore(!more)}>⋯ More</button>
-          {more && (
-            <>
-              <div style={{ position: 'fixed', inset: 0, zIndex: 55 }} onClick={() => setMore(false)} />
-              <div className="team-pop" style={{ right: 0, left: 'auto', top: 44, width: 280 }}>
-                <div className="field" style={{ marginBottom: 4 }}>
-                  <label>Map style</label>
-                  <select className="select" value={prefs.style} onChange={(e) => setViewPrefs({ style: e.target.value as typeof prefs.style })}>
-                    {MAP_STYLES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                  </select>
-                </div>
-                <label className="row"><input type="checkbox" checked={prefs.follow} onChange={(e) => setViewPrefs({ follow: e.target.checked })} /> Camera follows the moving team</label>
-                <label className="row"><input type="checkbox" checked={prefs.calm} onChange={(e) => setViewPrefs({ calm: e.target.checked })} /> Calm mode (no looping animation)</label>
-                <button className="btn small" onClick={() => { setMore(false); setShowRules(true); }}>Rules</button>
-                <button className="btn small" onClick={() => { setMore(false); editMap(); }}>{s.phase === 'setup' ? '✎ EDIT MAP' : '🔒 Map locked — edit…'}</button>
-                {!playing && <button className="btn small" onClick={() => window.open('#/projector', 'festrun-projector', 'popup,width=1280,height=720')}>Projector ↗</button>}
-                <button className="btn small" onClick={() => void document.documentElement.requestFullscreen?.()}>⛶ Fullscreen page</button>
-                <a className="btn small" style={{ textAlign: 'center', textDecoration: 'none' }} href="#/balancer">Board Balancer</a>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-      {showRules && (
-        <div className="modal-backdrop" onClick={() => setShowRules(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h2>HOW TO PLAY</h2>
-            <RulesList slots={playing ? maxSlots(coreOf(s)) : s.setup.slots} />
-            <div className="modal-actions"><button className="btn" onClick={() => setShowRules(false)}>Close</button></div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+import { beep, getHostStore, useGame, useViewPrefs } from './hooks';
 
 // ------------------------------------------------------------------ overrides
 
@@ -183,7 +92,7 @@ function OptionsTab({ s, store }: { s: GameState; store: GameStore }) {
       <label className="row"><input type="checkbox" checked={prefs.calm} onChange={(e) => setViewPrefs({ calm: e.target.checked })} /> Calm mode: switch off the looping signal animation (slow laptops)</label>
       <label className="row"><input type="checkbox" checked={prefs.follow} onChange={(e) => setViewPrefs({ follow: e.target.checked })} /> Camera follows the moving team</label>
       <div className="row">
-        <button className="btn small" onClick={() => download('festrun-log.csv', logToCsv(s.log))}>Download log (CSV)</button>
+        <button className="btn small" onClick={() => download('signal-party-log.csv', logToCsv(s.log))}>Download log (CSV)</button>
         <button className="btn small" onClick={() => void navigator.clipboard?.writeText(logToText(s.log))}>Copy log</button>
       </div>
     </div>
@@ -252,46 +161,71 @@ export function RevealOverlay({ s, store }: { s: GameState; store?: GameStore })
 
 // ------------------------------------------------------------------ main host screen
 
+function BottomControls({ s, store, onEvent }: { s: GameState; store: GameStore; onEvent: () => void }) {
+  const paused = !!s.timer.stage && !s.timer.running && s.timer.remainingMs > 0;
+  return (
+    <div className="sp-bottom-btns">
+      <button className="sp-btn" disabled={!paused && !s.timer.running} onClick={() => (paused ? store.resume() : store.pause())}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">{paused ? <path d="M7 4v16l13-8Z" /> : <path d="M6 4h4v16H6zm8 0h4v16h-4z" />}</svg>
+        {paused ? 'Resume' : 'Pause'}
+      </button>
+      <button className="sp-btn" onClick={onEvent}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 6h9v2H3zm13 0h5v2h-5zm-3-2h2v6h-2zM3 16h4v2H3zm9 0h9v2h-9zm-3-2h2v6H9z" /></svg>
+        Event controls
+      </button>
+      <button className="sp-btn red" onClick={() => window.confirm('End this game and go back to the lobby? Positions, cards and the log are cleared.') && store.reset()}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 3h2v18H5zm3 1h11l-2.5 4 2.5 4H8z" /></svg>
+        End game
+      </button>
+    </div>
+  );
+}
+
 export function Host() {
   const store = getHostStore();
   const s = useGame(store);
   const prefs = useViewPrefs();
+  const link = useLink();
   const canvas = useRef<CanvasHandle>(null);
   const [ov, setOv] = useState<'card' | 'pos' | 'teams' | 'opts' | null>(null);
+  const [tab, setTab] = useState<Tab>(s.phase === 'setup' ? 'lobby' : 'game');
   const theme = themeOf(prefs.style);
 
+  useEffect(() => startLink(store), [store]);
   useEffect(() => {
     if (!s.message) return;
     const id = window.setTimeout(() => store.clearMessage(), 4500);
     return () => window.clearTimeout(id);
   }, [s.message, store]);
+  useEffect(() => {
+    if (!link.error) return;
+    const id = window.setTimeout(() => clearLinkError(), 8000);
+    return () => window.clearTimeout(id);
+  }, [link.error]);
 
-  if (s.phase === 'setup') {
-    return (
-      <div className="app">
-        <TopBar s={s} store={store} onOverrides={setOv} />
-        <div className="setup-page">
-          <Setup store={store} setup={s.setup} />
-        </div>
-      </div>
-    );
-  }
+  let page: ReactNode = null;
+  const showGame = tab === 'game' && s.phase !== 'setup';
+  if (tab === 'lobby' || (tab === 'game' && s.phase === 'setup')) page = <Lobby s={s} store={store} onStarted={() => setTab('game')} />;
+  else if (tab === 'teams') page = <TeamsPage s={s} store={store} />;
+  else if (tab === 'questions') page = <QuestionsPage s={s} />;
+  else if (tab === 'results') page = <ResultsPage s={s} />;
 
-  const { board, layout } = renderWorld(s);
-  const team = currentTeam(s);
-  const targets = new Map<number, number>();
-  if (s.pending?.kind === 'target') for (const t of targetInfo(s)) targets.set(t.team.id, t.dist);
-  const slots = maxSlots(coreOf(s));
-  const nameplate =
-    s.phase === 'playing' && team && team.status === 'active' && s.roundPhase !== 'ROUND_COMPLETE'
-      ? { team, toGo: remainingOf(board, team), note: s.pending?.kind === 'route' ? 'CHOOSING ROUTE' : s.pending?.kind === 'quick' ? 'QUICK QUESTION' : undefined }
-      : null;
-
-  return (
-    <div className="app" data-fs>
-      <TopBar s={s} store={store} onOverrides={setOv} />
-      <div className="stage">
-        <div className="canvas-cell">
+  let game: ReactNode = null;
+  if (showGame) {
+    const { board, layout } = renderWorld(s);
+    const team = currentTeam(s);
+    const targets = new Map<number, number>();
+    if (s.pending?.kind === 'target') for (const t of targetInfo(s)) targets.set(t.team.id, t.dist);
+    const nameplate =
+      s.phase === 'playing' && team && team.status === 'active' && s.roundPhase !== 'ROUND_COMPLETE'
+        ? { team, toGo: remainingOf(board, team), note: s.pending?.kind === 'route' ? 'CHOOSING A PATH' : s.pending?.kind === 'quick' ? 'QUICK QUESTION' : undefined }
+        : null;
+    game = (
+      <div className="sp-game">
+        <aside className="sp-left" aria-label="Teams">
+          <Leaderboard s={s} />
+        </aside>
+        <div className="sp-stage">
           <BoardCanvas
             ref={canvas}
             mode="host"
@@ -299,7 +233,7 @@ export function Host() {
             layout={layout}
             theme={theme}
             teams={s.teams}
-            slots={slots}
+            slots={maxSlots(coreOf(s))}
             qualifiers={s.qualifiers}
             currentTeamId={s.phase === 'playing' ? s.mover?.teamId : null}
             nameplate={nameplate}
@@ -314,12 +248,31 @@ export function Host() {
             follow={prefs.follow}
             calm={prefs.calm}
           >
-            <div className="float-timer"><TimerHUD timer={s.timer} /></div>
-            {s.message && <div className="toast" onClick={() => store.clearMessage()}>{s.message}</div>}
+            {s.timer.stage && <div className="float-timer"><TimerHUD timer={s.timer} /></div>}
+            {(s.message || link.error) && (
+              <div className="toast" role="alert" onClick={() => { store.clearMessage(); clearLinkError(); }}>{s.message ?? link.error}</div>
+            )}
           </BoardCanvas>
+          <TurnBanner s={s} store={store} />
         </div>
-        <HostDock s={s} store={store} board={board} rail={prefs.dock === 'rail'} onToggleRail={() => setViewPrefs({ dock: prefs.dock === 'rail' ? 'open' : 'rail' })} openOverrides={(t) => setOv(t)} />
+        <aside className="sp-right" aria-label="Round controls">
+          <div className="sp-right-scroll">
+            <RoundCard s={s} />
+            <CurrentTurnCard s={s} />
+            <div className="sp-control"><ControlBody s={s} store={store} board={board} /></div>
+            <PhoneCard s={s} />
+            <HowItWorks />
+          </div>
+          <BottomControls s={s} store={store} onEvent={() => setOv('card')} />
+        </aside>
       </div>
+    );
+  }
+
+  return (
+    <div className="sp-app">
+      <TopNav s={s} store={store} tab={tab} setTab={setTab} />
+      <main className="sp-main">{showGame ? game : page}</main>
       <TimerDriver store={store} />
       <OrthModal s={s} store={store} />
       <RevealOverlay s={s} store={store} />

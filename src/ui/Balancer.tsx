@@ -508,7 +508,7 @@ export function Balancer() {
               {built.board && !built.problems.length && <div className="ok-text" style={{ fontSize: 12, marginTop: 6 }}>✔ Placement rules satisfied</div>}
               <div className="row" style={{ marginTop: 10 }}>
                 <button className="btn small" onClick={loadRecommended}>Load recommended</button>
-                <button className="btn small" onClick={() => download('festrun-board.json', JSON.stringify({ board: classic, rules: cfg.rules }, null, 2), 'application/json')}>Export JSON</button>
+                <button className="btn small" onClick={() => download('signalparty-board.json', JSON.stringify({ board: classic, rules: cfg.rules }, null, 2), 'application/json')}>Export JSON</button>
                 <button className="btn small" onClick={() => setShowImport(!showImport)}>Import JSON</button>
               </div>
               {showImport && (

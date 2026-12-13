@@ -677,7 +677,7 @@ export function MapEditor() {
               ))}
             </div>
             <div className="row">
-              <button className="btn small" onClick={() => download('festrun-map.json', JSON.stringify(map, null, 2), 'application/json')}>Export JSON</button>
+              <button className="btn small" onClick={() => download('signalparty-map.json', JSON.stringify(map, null, 2), 'application/json')}>Export JSON</button>
             </div>
             <textarea className="input" style={{ width: '100%', height: 64, marginTop: 8 }} placeholder="Paste exported map JSON here…" value={importText} onChange={(e) => setImportText(e.target.value)} />
             <button

@@ -10,11 +10,11 @@ import { CHOSEN_BOARD, CHOSEN_RULES } from '../data/chosenBoard';
 import { CUSTOM_BOARD } from '../data/customBoard';
 import { DEFAULT_TERMS_ID, Terms, resolveTerms, setActiveTerms } from '../core/terms';
 
-const MAP_KEY = 'festrun.map.v1';
-const LEGACY_KEY = 'festrun.boardOverride.v1';
-const SLOTS_KEY = 'festrun.mapslots.v1';
-const VIEW_KEY = 'festrun.view.v1';
-const VIEW_BC = 'festrun-view';
+const MAP_KEY = 'signalparty.map.v1';
+const LEGACY_KEY = 'signalparty.boardOverride.v1';
+const SLOTS_KEY = 'signalparty.mapslots.v1';
+const VIEW_KEY = 'signalparty.view.v1';
+const VIEW_BC = 'signalparty-view';
 
 export type MapSource = 'saved-map' | 'custom-file' | 'recommended';
 
@@ -114,7 +114,7 @@ export interface ViewPrefs {
   gameTitle: string;
 }
 
-const DEFAULT_VIEW: ViewPrefs = { style: 'galactic', follow: true, calm: false, dock: 'open', terms: DEFAULT_TERMS_ID, customTerms: null, eventName: '', gameTitle: '' };
+const DEFAULT_VIEW: ViewPrefs = { style: 'clean', follow: true, calm: false, dock: 'open', terms: DEFAULT_TERMS_ID, customTerms: null, eventName: '', gameTitle: '' };
 
 /** The wording in force for the current view preferences. */
 export function termsFor(v: ViewPrefs): Terms {

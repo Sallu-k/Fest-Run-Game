@@ -152,7 +152,7 @@ export function MovementPanel({ s, store, board }: { s: GameState; store: GameSt
           <TeamIcon index={team.id - 1} size={38} />
           <div style={{ minWidth: 0 }}>
             <div className="nm" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>T{team.id} · {team.name}</div>
-            <div className="sub">on {team.node} · {toGo} to {getTerms().finish.toLowerCase()} · movement {s.movementIdx + 1}/{s.movementOrder.length}</div>
+            <div className="sub">on {team.node} · {toGo} to the {getTerms().finish.toLowerCase()} · turn {s.movementIdx + 1}/{s.movementOrder.length}</div>
           </div>
         </div>
 

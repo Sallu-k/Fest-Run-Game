@@ -1,15 +1,18 @@
 {
-  "name": "festrun",
+  "name": "signal-party",
   "private": true,
-  "version": "2.0.0",
-  "description": "FestRun — an offline, host-run quiz board race for tech fests. Many balanced maps, department themes (ECE, CSE, Mech, Civil, EEE, Bio, Aero, AI…), projector view, no login or internet.",
+  "version": "3.0.0",
+  "description": "Signal Party (formerly FestRun): a team quiz board race for events. Each team answers on one phone over local wifi, and every correct answer moves it one space. Department themes, balanced maps, projector view.",
   "type": "module",
   "scripts": {
+    "start": "node server/server.cjs",
+    "fresh": "node server/server.cjs --fresh",
+    "event": "npm run build && node server/server.cjs",
     "dev": "vite --host",
+    "server": "node server/server.cjs",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host --port 4173",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts && node server/simulate.test.cjs",
     "maps": "tsx scripts/checkMaps.ts",
     "optimize": "tsx scripts/optimize.ts",
     "optimize:quick": "tsx scripts/optimize.ts --quick"
@@ -17,7 +20,6 @@
   "dependencies": {
     "@fontsource/fredoka": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
-    "@fontsource/orbitron": "^5.3.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
@@ -25,10 +27,10 @@
     "@types/node": "^26.6.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^4.4.1",
+    "@vitejs/plugin-react": "^6.1.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^6.3.5"
+    "vite": "^8.3.0"
   },
   "license": "MIT"
 }

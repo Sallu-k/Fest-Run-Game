@@ -1,23 +1,18 @@
+// The rules (host's Rules dialog, projector before the game) and the event panel in the Lobby:
+// event name, department theme and the host's own wording.
+
 import { useState } from 'react';
-import { buildBoard, shortestPath } from '../core/board';
 import { CARD_EFFECT, SPECIAL_EFFECT, TERM_PACKS, Terms } from '../core/terms';
 import { CARD_TYPES, CardType } from '../core/types';
-import { presetForBoard } from '../data/mapPresets';
-import { clearBoardOverride, getActiveBoard } from '../state/activeBoard';
-import { GameState, GameStore, TEAM_COLORS, defaultNames } from '../state/game';
+import { getActiveBoard } from '../state/activeBoard';
 import { setViewPrefs } from '../state/mapStore';
-import { useTerms, useTitle, useViewPrefs } from './hooks';
-import { MapPresetPicker } from './MapPresetPicker';
-import { TeamIcon } from './symbols';
-
-const MIN_ROUNDS = 3;
-const MAX_ROUNDS = 8;
+import { useTerms, useViewPrefs } from './hooks';
 
 function rulesSteps(t: Terms, slots: number): string[] {
   return [
-    'Answer 6 rapid-fire questions in 30 seconds.',
-    'Count how many you got right.',
-    'Move that many spaces — the host moves you, you never roll dice.',
+    'Each team answers 6 tech questions together on its team phone, in 30 seconds.',
+    'Every correct answer is one step on the board. No dice.',
+    'Teams move one at a time; the host moves your robot.',
     `Follow the path from the ${t.start} to the ${t.finish}. At a fork you choose which way to go.`,
     'Special spaces can help, hurt or give you a card.',
     `Use your cards wisely: ${CARD_TYPES.map((c) => t.cards[c].short).join(', ')}.`,
@@ -91,142 +86,36 @@ function WordingEditor() {
   );
 }
 
-export function Setup({ store, setup }: { store: GameStore; setup: GameState['setup'] }) {
-  const [active, setActive] = useState(getActiveBoard());
-  const [wording, setWording] = useState(false);
+/** Lobby panel: the event's name and the department theme that renames the board (rules stay the same). */
+export function EventPanel() {
   const prefs = useViewPrefs();
-  const title = useTitle();
   const t = useTerms();
-  const { names, rounds } = setup;
-  const n = names.length;
-  const preset = presetForBoard(active.cfg);
-  const slots = Math.max(1, Math.min(setup.slots ?? active.rules.winnerSlots, n));
-  const update = (patch: Partial<GameState['setup']>) => {
-    const next = { ...setup, ...patch };
-    store.setSetup(next.names, next.rounds, next.slots);
-  };
-  const setN = (k: number) => {
-    const next = Math.max(1, Math.min(10, k));
-    const cur = names.slice(0, next);
-    while (cur.length < next) cur.push(defaultNames(next)[cur.length]);
-    update({ names: cur });
-  };
-  const start = () => {
-    const a = getActiveBoard();
-    store.startGame(a.cfg, a.rules, a.layout);
-  };
-  const shortest = shortestPath(buildBoard(active.cfg));
-
+  const [wording, setWording] = useState(false);
   return (
-    <div className="setup">
-      <h1>
-        {title.event ? <>{title.event} <span>— {title.game}</span></> : <>{title.game} <span>— FestRun</span></>}
-      </h1>
-      <div className="sub">Host setup · everything runs in this browser, no internet or login needed.</div>
-
-      <div className="panel">
-        <h3>1 · YOUR EVENT</h3>
-        <div className="field">
-          <label>Event name (optional)</label>
-          <input className="input" placeholder="e.g. TECHNOVA 2026" value={prefs.eventName} maxLength={40} onChange={(e) => setViewPrefs({ eventName: e.target.value })} />
-        </div>
-        <div className="field">
-          <label>Department / theme — renames the board, spaces and cards (rules stay the same)</label>
-          <select className="select" value={prefs.terms} onChange={(e) => setViewPrefs({ terms: e.target.value, customTerms: null })}>
+    <section className="sp-panel" aria-labelledby="event-h">
+      <h2 id="event-h" className="sp-panel-head">Your event</h2>
+      <div className="sp-panel-body sp-stack">
+        <label className="sp-field">
+          Event name (optional)
+          <input className="sp-input" placeholder="e.g. TECHNOVA 2026" value={prefs.eventName} maxLength={40} onChange={(e) => setViewPrefs({ eventName: e.target.value })} />
+        </label>
+        <label className="sp-field">
+          Theme: renames the board, spaces and cards
+          <select value={prefs.terms} onChange={(e) => setViewPrefs({ terms: e.target.value, customTerms: null })}>
             {TERM_PACKS.map((p) => (
               <option key={p.id} value={p.id}>{p.department} — {p.gameTitle}</option>
             ))}
           </select>
-          <div className="terms-preview">
-            <span><b>{t.start}</b> → <b>{t.finish}</b></span>
-            <span>Spaces: <i className="c-chance">{t.chance}</i> · <i className="c-noise">{t.noise}</i> · <i className="c-boost">{t.booster}</i></span>
-            <span>Cards: {CARD_TYPES.map((c) => t.cards[c].label).join(' · ')}</span>
-          </div>
+        </label>
+        <div className="terms-preview">
+          <span><b>{t.start}</b> → <b>{t.finish}</b></span>
+          <span>Spaces: <i className="c-chance">{t.chance}</i> · <i className="c-noise">{t.noise}</i> · <i className="c-boost">{t.booster}</i></span>
+          <span>Cards: {CARD_TYPES.map((c) => t.cards[c].label).join(' · ')}</span>
         </div>
-        <button className="btn small" onClick={() => setWording((w) => !w)}>{wording ? 'Hide' : '✎ Customise wording…'}</button>
+        <button className="sp-btn" aria-expanded={wording} onClick={() => setWording((w) => !w)}>{wording ? 'Hide wording' : 'Change the wording…'}</button>
         {wording && <WordingEditor />}
       </div>
-
-      <div className="panel">
-        <h3>2 · TEAMS &amp; ROUNDS</h3>
-        <div className="row" style={{ gap: 26, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div className="field">
-            <label>Teams (1–10)</label>
-            <div className="stepper">
-              <button className="btn" onClick={() => setN(n - 1)} disabled={n <= 1}>−</button>
-              <b>{n}</b>
-              <button className="btn" onClick={() => setN(n + 1)} disabled={n >= 10}>+</button>
-            </div>
-          </div>
-          <div className="field">
-            <label>Rounds</label>
-            <div className="stepper">
-              <button className="btn" onClick={() => update({ rounds: rounds - 1 })} disabled={rounds <= MIN_ROUNDS}>−</button>
-              <b>{rounds}</b>
-              <button className="btn" onClick={() => update({ rounds: rounds + 1 })} disabled={rounds >= MAX_ROUNDS}>+</button>
-            </div>
-          </div>
-          <div className="field">
-            <label>Winners</label>
-            <div className="stepper">
-              <button className="btn" onClick={() => update({ slots: slots - 1 })} disabled={slots <= 1}>−</button>
-              <b>{slots}</b>
-              <button className="btn" onClick={() => update({ slots: slots + 1 })} disabled={slots >= n}>+</button>
-            </div>
-          </div>
-        </div>
-        <p className="muted hint">
-          {preset ? <>This map is tuned for <b>{preset.rounds} rounds</b>{rounds !== preset.rounds && <> — <a href="#/" onClick={(e) => { e.preventDefault(); update({ rounds: preset.rounds }); }}>use {preset.rounds}</a></>}. </> : null}
-          Shortest route: {shortest} spaces (a team averages about 3 per round). Unfilled winner slots are decided by a fallback ranking after the last round.
-        </p>
-        <div className="field">
-          <label>Team names — each team gets its own colour and symbol</label>
-          <div className="team-inputs">
-            {names.map((nm, i) => (
-              <div className="team-input" key={i} style={{ borderColor: TEAM_COLORS[i] + '88' }}>
-                <span className="n">{i + 1}</span>
-                <TeamIcon index={i} size={26} />
-                <input
-                  value={nm}
-                  maxLength={22}
-                  onChange={(e) => {
-                    const next = [...names];
-                    next[i] = e.target.value;
-                    update({ names: next });
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="row">
-          <button className="btn primary big" onClick={start}>START GAME ▶</button>
-          <button className="btn ghost" onClick={() => window.open('#/projector', 'festrun-projector', 'popup,width=1280,height=720')}>Open projector window ↗</button>
-        </div>
-        <p className="muted" style={{ marginTop: 14, fontSize: 12 }}>
-          Map: <b>{preset ? preset.name : 'custom'}</b>
-          {active.isOverride && !preset && (
-            <> · <a href="#/setup" onClick={(e) => { e.preventDefault(); if (window.confirm('Discard the saved map and go back to the default map?')) { clearBoardOverride(); setActive(getActiveBoard()); } }}>use default</a></>
-          )}
-          {' · '}
-          <a href="#/map">✎ Edit map</a>
-          {' · '}
-          <a href="#/balancer">Board Balancer</a>
-        </p>
-      </div>
-
-      <MapPresetPicker
-        current={preset?.id}
-        onApplied={(p, map) => {
-          setActive(getActiveBoard());
-          update({ rounds: p.rounds, slots: Math.min(map.rules.winnerSlots, n) });
-        }}
-      />
-
-      <div className="panel wide">
-        <h3>HOW TO PLAY</h3>
-        <RulesList slots={slots} />
-      </div>
-    </div>
+    </section>
   );
 }
+

@@ -296,8 +296,8 @@ export function targetInfo(s: GameState) {
 
 // ------------------------------------------------------------------ store
 
-const LS_KEY = 'festrun.state.v1';
-const BC_NAME = 'festrun-sync';
+const LS_KEY = 'signalparty.state.v1';
+const BC_NAME = 'signalparty-sync';
 
 type Listener = () => void;
 
@@ -960,7 +960,7 @@ function onEvent(s: GameState, _board: Board, ctx: Ctx, e: GameEvent) {
       break;
     case 'qualify':
       ctx.fx.push({ kind: 'qualify', team: e.team, slot: e.slot });
-      ctx.log(teamById(s, e.team), 'qualify', `${T(e.team)} reached ${getTerms().finish} — qualified #${e.slot}`);
+      ctx.log(teamById(s, e.team), 'qualify', `${T(e.team)} reached the ${getTerms().finish} — place #${e.slot}`);
       break;
   }
 }
@@ -1120,7 +1120,7 @@ function fallbackRun(s: GameState, c: Ctx) {
     for (const grp of g.auto) {
       for (const row of grp) {
         const t = teamById(s, row.team.id);
-        c.log(t, 'fallback', `${tLabel(t)} qualified by fallback ranking (${row.remaining} spaces from ${getTerms().finish}, ${row.finalRoundCorrect} correct in final round)`);
+        c.log(t, 'fallback', `${tLabel(t)} qualified by fallback ranking (${row.remaining} spaces from the ${getTerms().finish}, ${row.finalRoundCorrect} correct in final round)`);
         qualifyTeam(core, t, c.emit);
       }
     }

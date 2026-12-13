@@ -1,4 +1,4 @@
-// Shared type definitions for the rules engine.
+// Shared type definitions for the Signal Party rules engine.
 // The same types are used by the live game (browser), the simulator (worker) and the CLI optimizer.
 //
 // The board is a directed acyclic graph (DAG) from a single Transmitter (TX) to a single Receiver

@@ -5,3 +5,4 @@ dist
 reports/optimize-run.log
 .vscode/
 .idea/
+server/data/

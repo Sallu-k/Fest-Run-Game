@@ -4,7 +4,9 @@ import { RoundPhase, coreOf, currentTeam, renderWorld } from '../state/game';
 import { BoardCanvas, CanvasHandle } from './board/BoardCanvas';
 import { themeOf } from './board/theme';
 import { RevealOverlay } from './Host';
+import { JOIN_LS } from '../net/link';
 import { RulesList } from './Setup';
+import { Leaderboard, Logo, Qr } from './shell';
 import { TimerHUD } from './Timer';
 import { TeamIcon } from './symbols';
 import { getViewStore, useGame, useTerms, useTitle, useViewPrefs } from './hooks';
@@ -18,6 +20,13 @@ export function Projector() {
   const title = useTitle();
   const canvas = useRef<CanvasHandle>(null);
   const [idle, setIdle] = useState(false);
+  // The host window stores the join address whenever its server link is live.
+  const [join, setJoin] = useState(() => localStorage.getItem(JOIN_LS));
+  useEffect(() => {
+    const read = (e: StorageEvent) => { if (e.key === JOIN_LS) setJoin(e.newValue); };
+    window.addEventListener('storage', read);
+    return () => window.removeEventListener('storage', read);
+  }, []);
   const idleTimer = useRef(0);
 
   useEffect(() => {
@@ -43,12 +52,24 @@ export function Projector() {
 
   if (s.phase === 'setup') {
     return (
-      <div className="proj proj-rules">
-        <h1 style={{ fontSize: 'clamp(36px, 8vh, 96px)', color: 'var(--accent)' }}>
-          {title.event ? <>{title.event} <span style={{ color: 'var(--accent2)' }}>— {title.game}</span></> : title.game}
-        </h1>
-        <div style={{ maxWidth: 900, fontSize: 'clamp(16px, 2.6vh, 28px)' }}>
-          <RulesList slots={s.setup.slots} />
+      <div className="sp-app proj-welcome">
+        {title.event && <p className="proj-event">{title.event}</p>}
+        <h1 className="sp-title">Signal Party</h1>
+        <div className="proj-welcome-grid">
+          {join && (
+            <section className="sp-panel" aria-labelledby="pj-h">
+              <h2 id="pj-h" className="sp-panel-head">Scan to play</h2>
+              <div className="sp-panel-body proj-join">
+                <Qr text={join} size={260} />
+                <p>One phone per team, on this wifi</p>
+                <p className="sp-url big">{join.replace(/^https?:\/\//, '')}</p>
+              </div>
+            </section>
+          )}
+          <section className="sp-panel" aria-labelledby="pr-h">
+            <h2 id="pr-h" className="sp-panel-head">How to play</h2>
+            <div className="sp-panel-body proj-rules-body"><RulesList slots={s.setup.slots} /></div>
+          </section>
         </div>
       </div>
     );
@@ -71,10 +92,9 @@ export function Projector() {
               ? 'FINAL RANKING'
               : s.phase === 'playing'
                 ? ({
-                    ROUND_READY: `ROUND ${s.round}`,
-                    RAPID_FIRE: terms.rapidFire,
-                    ANSWER_BUFFER: 'ANSWERS LOCKED — BUFFER',
-                    RESULT_CONFIRM: 'RESULT CONFIRMATION',
+                    RAPID_FIRE: 'ANSWER ON YOUR PHONES!',
+                    ANSWER_BUFFER: 'LAST ANSWERS…',
+                    RESULT_CONFIRM: 'CHECKING SCORES',
                     MOVEMENT_READY: `ROUND ${s.round} RESULTS`,
                     ROUND_COMPLETE: `ROUND ${s.round} COMPLETE`,
                   } as Partial<Record<RoundPhase, string>>)[s.roundPhase] ?? null
@@ -83,7 +103,12 @@ export function Projector() {
     s.phase === 'playing' && team && team.status === 'active' && s.roundPhase !== 'ROUND_COMPLETE' ? { team, toGo: remainingOf(board, team) } : null;
 
   return (
-    <div className={`proj ${idle ? 'proj-hide-cursor' : ''}`} data-fs onDoubleClick={() => canvas.current?.fullscreen()}>
+    <div className={`proj sp-app proj-game ${idle ? 'proj-hide-cursor' : ''}`} data-fs onDoubleClick={() => canvas.current?.fullscreen()}>
+      <aside className="proj-side" aria-label="Teams">
+        <Logo />
+        <Leaderboard s={s} compact />
+      </aside>
+      <div className="proj-board">
       <BoardCanvas
         ref={canvas}
         mode="projector"
@@ -102,12 +127,15 @@ export function Projector() {
         calm={prefs.calm}
       >
         <div className="proj-round"><small>ROUND</small>{Math.min(s.round, s.rounds)} / {s.rounds}</div>
+        {join && (s.roundPhase === 'ROUND_READY' || s.roundPhase === 'ROUND_COMPLETE') && s.phase === 'playing' && (
+          <div className="proj-qr"><Qr text={join} size={120} /><span>Lost your phone? Scan to rejoin</span></div>
+        )}
         <div className="proj-timer"><TimerHUD timer={s.timer} big /></div>
         {banner && <div className="proj-banner">{banner}</div>}
         {last && <div className="ticker">{last.text}</div>}
         {s.phase === 'finished' && (
           <div className="proj-overlay">
-            <h1>{terms.allLocked} — QUALIFIED TEAMS</h1>
+            <h1>We have our winners!</h1>
             <div className="winner-list">
               {s.qualifiers.map((id, i) => {
                 const t = s.teams.find((x) => x.id === id)!;
@@ -115,7 +143,7 @@ export function Projector() {
                   <div className="winner-row" key={id} style={{ ['--wc' as string]: t.color }}>
                     <span className="pos">#{i + 1}</span>
                     <TeamIcon index={id - 1} size={56} />
-                    T{id} {t.name}
+                    {t.name}
                   </div>
                 );
               })}
@@ -124,6 +152,7 @@ export function Projector() {
         )}
         <RevealOverlay s={s} />
       </BoardCanvas>
+      </div>
     </div>
   );
 }

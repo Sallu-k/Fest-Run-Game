@@ -231,7 +231,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(function B
         preserveAspectRatio="xMidYMid meet"
         style={{ overflow: 'visible' }}
         role="img"
-        aria-label="Game board"
+        aria-label="Signal Party game board"
       >
         <Defs t={t} />
         <rect x={vb.x - 4000} y={vb.y - 4000} width={vb.w + 8000} height={vb.h + 8000} fill="transparent" onPointerDown={onBgDown} onPointerMove={onBgMove} onPointerUp={onBgUp} onPointerCancel={onBgUp} />
@@ -262,9 +262,8 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(function B
             <svg width="34" height="34" viewBox="-14 -14 28 28">{nameplateShape(nameplate.team)}</svg>
           </span>
           <span className="np-text">
-            <b>TEAM {nameplate.team.id}</b>
-            <i>{nameplate.team.name}</i>
-            <em>{getTerms().active}{nameplate.note ? ` · ${nameplate.note}` : ''}</em>
+            <b>{nameplate.team.name}</b>
+            <em>{nameplate.note ?? getTerms().active}</em>
           </span>
           <span className="np-steps"><b>{nameplate.toGo}</b><small>to {getTerms().finish.toLowerCase()}</small></span>
         </div>

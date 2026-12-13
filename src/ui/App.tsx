@@ -20,8 +20,8 @@ export function App() {
   const hash = useHash();
   const prefs = useViewPrefs();
   useEffect(() => {
-    const { event, game } = titleFor(prefs);
-    document.title = event ? `${event} — ${game}` : `${game} — FestRun`;
+    const { event } = titleFor(prefs);
+    document.title = event ? `${event} — Signal Party` : 'Signal Party';
   }, [prefs]);
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.style;

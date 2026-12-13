@@ -1,0 +1,92 @@
+/* Signal Party look, shared by the host screen, the projector and the team phones: chunky purple
+   panels with cream insets, gold call-to-action buttons and a sky backdrop. Every piece has a thick
+   dark outline and a solid "lip" below it instead of a soft shadow, so it reads as a game piece. */
+
+:root {
+  --sp-font: 'Fredoka', system-ui, sans-serif;
+  --sp-purple: #4f3fc0;
+  --sp-purple-hi: #6c5ce4;
+  --sp-purple-lo: #3a2b98;
+  --sp-edge: #241a5e;          /* outlines and lips */
+  --sp-cream: #fff7e6;
+  --sp-cream-2: #f7e8c8;
+  --sp-cream-edge: #d9c49b;
+  --sp-ink: #261c58;           /* text on cream */
+  --sp-mut: #5f557f;           /* secondary text on cream: 6.4:1 on --sp-cream */
+  --sp-gold: #ffd23f;
+  --sp-gold-lo: #ffb300;
+  --sp-gold-edge: #9a5a00;
+  --sp-green: #36b552;
+  --sp-green-edge: #17702c;
+  --sp-red: #ef4d4d;
+  --sp-red-edge: #8f1f25;
+  --sp-blue: #3f8cff;
+  --sp-sky-top: #5fb4ef;
+  --sp-sky-bot: #bfe6fb;
+  --sp-lip: 0 5px 0 var(--sp-edge);
+  --sp-lip-sm: 0 3px 0 var(--sp-edge);
+  --sp-radius: 18px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Headline lettering: white fill with a thick dark outline. */
+.sp-title {
+  font-family: var(--sp-font); font-weight: 700; color: #fff; letter-spacing: 0.01em;
+  -webkit-text-stroke: 5px var(--sp-edge); paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--sp-edge);
+}
+
+/* A panel: purple header strip over a cream body. */
+.sp-panel {
+  background: var(--sp-cream); color: var(--sp-ink);
+  border: 3px solid var(--sp-edge); border-radius: var(--sp-radius);
+  box-shadow: var(--sp-lip); overflow: hidden;
+}
+.sp-panel-head {
+  margin: 0; padding: 9px 16px;
+  background: linear-gradient(180deg, var(--sp-purple-hi), var(--sp-purple-lo));
+  border-bottom: 3px solid var(--sp-edge);
+  font: 700 19px/1.2 var(--sp-font); color: #fff;
+  text-shadow: 0 2px 0 var(--sp-edge);
+}
+.sp-panel-body { padding: 12px 14px; }
+
+/* Buttons: chunky, outlined, a solid lip that presses in. */
+.sp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 0 18px; border-radius: 14px; cursor: pointer;
+  font: 700 17px/1 var(--sp-font); color: var(--sp-ink); text-decoration: none;
+  background: linear-gradient(180deg, #fff, var(--sp-cream-2));
+  border: 3px solid var(--sp-edge); box-shadow: var(--sp-lip-sm);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+}
+.sp-btn:hover:not(:disabled) { filter: brightness(1.05); }
+.sp-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--sp-edge); }
+.sp-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.sp-btn.gold { background: linear-gradient(180deg, var(--sp-gold), var(--sp-gold-lo)); }
+.sp-btn.purple { background: linear-gradient(180deg, var(--sp-purple-hi), var(--sp-purple-lo)); color: #fff; text-shadow: 0 2px 0 var(--sp-edge); }
+.sp-btn.green { background: linear-gradient(180deg, #4fcf6a, var(--sp-green)); color: #fff; text-shadow: 0 2px 0 var(--sp-green-edge); }
+.sp-btn.red { background: linear-gradient(180deg, #ff6b6b, var(--sp-red)); color: #fff; text-shadow: 0 2px 0 var(--sp-red-edge); }
+.sp-btn.big { min-height: 58px; font-size: 21px; padding: 0 26px; border-radius: 16px; }
+
+/* Live / offline pill */
+.sp-live {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 16px 4px 12px;
+  border-radius: 16px; border: 3px solid var(--sp-green-edge); box-shadow: 0 3px 0 var(--sp-green-edge);
+  background: linear-gradient(180deg, #46c763, #2a9e45); color: #fff; font: 600 14px/1.15 var(--sp-font);
+}
+.sp-live b { display: block; font-size: 17px; }
+.sp-live.off { border-color: var(--sp-edge); box-shadow: var(--sp-lip-sm); background: linear-gradient(180deg, #8c86a8, #6a6488); }
+.sp-live.warn { border-color: var(--sp-red-edge); box-shadow: 0 3px 0 var(--sp-red-edge); background: linear-gradient(180deg, #ff7a6b, #d9433d); }
+
+/* A white ring inside a dark one, so focus shows on cream, purple and sky alike. */
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--sp-edge); }
+::selection { background: var(--sp-gold); color: var(--sp-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

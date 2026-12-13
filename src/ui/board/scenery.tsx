@@ -84,9 +84,16 @@ function Platform({ w, t, seed }: { w: number; t: MapTheme; seed: number }) {
   const rx = w / 2;
   const ry = w * 0.15;
   const d = w * 0.3;
-  const tufts = t.id === 'clean' ? Array.from({ length: 7 }, (_, i) => ({ x: (rnd(seed + i) - 0.5) * rx * 1.5, y: (rnd(seed + i + 9) - 0.5) * ry * 1.2 })) : [];
+  const clean = t.id === 'clean';
+  const tufts = clean ? Array.from({ length: 7 }, (_, i) => ({ x: (rnd(seed + i) - 0.5) * rx * 1.5, y: (rnd(seed + i + 9) - 0.5) * ry * 1.2 })) : [];
+  // Trees stand on the back rim, left and/or right, so they never sit on a space; every third
+  // island also spills a waterfall down its front. Both are still drawings, no animation.
+  const trees = clean ? [-1, 1].filter((_, i) => rnd(seed + 31 + i) > 0.25).map((side, i) => ({ x: side * rx * (0.66 + rnd(seed + 40 + i) * 0.16), y: -ry * 0.55, s: (w / 220) * (0.85 + rnd(seed + 50 + i) * 0.35) })) : [];
+  const fall = clean && seed % 3 === 0 && w >= 160;
+  const fx = (rnd(seed + 60) - 0.5) * rx * 0.9;
   return (
     <g>
+      {trees.map((tr, i) => <Tree key={`t${i}`} x={tr.x} y={tr.y} s={tr.s} />)}
       <ellipse cx={0} cy={d + ry * 2.6} rx={rx * 0.62} ry={ry * 0.42} fill={t.shadow} opacity={0.35} />
       <path
         d={`M${-rx} 2 C${-rx} ${d * 0.5} ${-rx * 0.6} ${d * 0.85} ${-rx * 0.28} ${d * 0.98} L${-rx * 0.08} ${d * 1.32} L${rx * 0.12} ${d * 1.0} L${rx * 0.34} ${d * 1.12} C${rx * 0.66} ${d * 0.8} ${rx} ${d * 0.45} ${rx} 2 Z`}
@@ -102,6 +109,35 @@ function Platform({ w, t, seed }: { w: number; t: MapTheme; seed: number }) {
           <path d="M-5 0 Q-3 -12 0 -2 Q3 -14 6 0 Z" fill="#4c9f3e" />
         </g>
       ))}
+      {fall && <Waterfall x={fx} top={ry * 0.95} h={d * 1.5} />}
+    </g>
+  );
+}
+
+/** A round cartoon tree; (x, y) is the foot of the trunk. */
+function Tree({ x, y, s }: { x: number; y: number; s: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx={0} cy={2} rx={16} ry={5} fill="#2f6b2a" opacity={0.35} />
+      <path d="M-5 0 L-3.5 -26 H3.5 L5 0 Z" fill="#8a5a2b" stroke="#5c3b1e" strokeWidth={2.5} strokeLinejoin="round" />
+      <circle cx={-12} cy={-34} r={16} fill="#3f9a3a" stroke="#235c22" strokeWidth={3} />
+      <circle cx={12} cy={-36} r={17} fill="#3f9a3a" stroke="#235c22" strokeWidth={3} />
+      <circle cx={0} cy={-52} r={19} fill="#4fb446" stroke="#235c22" strokeWidth={3} />
+      <circle cx={-6} cy={-58} r={6} fill="#ffffff" opacity={0.3} />
+    </g>
+  );
+}
+
+/** Water pouring over the island's front edge into a little splash. */
+function Waterfall({ x, top, h }: { x: number; top: number; h: number }) {
+  const w = 22;
+  return (
+    <g transform={`translate(${x} ${top})`}>
+      <path d={`M${-w / 2} 0 H${w / 2} L${w / 2 + 3} ${h} H${-w / 2 - 3} Z`} fill="#5cc4f2" stroke="#2a86c0" strokeWidth={2.5} strokeLinejoin="round" />
+      <path d={`M${-w / 4} 4 V${h - 8} M${w / 5} 10 V${h - 4}`} stroke="#ffffff" strokeWidth={3} strokeLinecap="round" opacity={0.7} strokeDasharray="14 9" />
+      <ellipse cx={0} cy={h + 2} rx={w} ry={6} fill="#bfeafd" stroke="#2a86c0" strokeWidth={2} />
+      <circle cx={-w * 0.8} cy={h - 4} r={4} fill="#ffffff" opacity={0.85} />
+      <circle cx={w * 0.85} cy={h - 6} r={3} fill="#ffffff" opacity={0.85} />
     </g>
   );
 }
@@ -273,7 +309,13 @@ const Probe = ({ t }: { t: MapTheme }) => (
   </g>
 );
 
+/** Space props that read as out of place over the cartoon style's grass islands. */
+const SPACE_PROPS = new Set(['planet', 'satellite', 'jelly', 'probe']);
+
 export function DecorPiece({ d, t }: { d: Decoration; t: MapTheme }) {
+  // The cartoon world is a sunny sky, not space: paint its space props as clouds, keeping
+  // their position so the layout and the map editor are unchanged.
+  if (t.id === 'clean' && SPACE_PROPS.has(d.kind)) return <Cloud t={t} />;
   switch (d.kind) {
     case 'platform':
       return <Platform w={d.w ?? 220} t={t} seed={Math.round(d.x + d.y)} />;

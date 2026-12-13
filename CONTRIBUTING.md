@@ -70,3 +70,4 @@ You can also build a map in the in-app **Map Editor**, export the JSON, and open
 - Match the surrounding code: TypeScript, React function components, small pure helpers in `src/core/`.
 - Game rules stay deterministic, with no `Math.random` outside `src/sim/`. A test enforces this.
 - Nothing on the projector (`src/ui/Projector.tsx`) may show host-only information.
+- The server (`server/server.cjs`) uses Node's built-in modules only; keep it free of packages. `npm test` runs its checks too.
